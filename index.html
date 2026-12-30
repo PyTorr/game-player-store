@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' 'unsafe-inline'; img-src 'self' data:">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0b0f14">
+<title>Game Player: browser games worth playing</title>
+<meta name="description" content="Browser games you can play right away, many of them made in Israel.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Crect width='108' height='108' rx='24' fill='%230F172A'/%3E%3Cpath fill='%235EEAD4' d='M42 34 76 54 42 74Z'/%3E%3C/svg%3E">
+<style>
+  :root { --bg:#0b0f14; --card:#151b23; --line:#263040; --text:#f1f5f9; --dim:#9fb0c3; --go:#5eead4 }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent }
+  body { background:var(--bg); color:var(--text); font:16px/1.4 system-ui,sans-serif; padding:20px 16px 40px; max-width:1200px; margin:auto }
+  a { color:inherit; text-decoration:none }
+  button { font:inherit; border:0; cursor:pointer }
+  [hidden] { display:none !important }
+  :focus-visible { outline:2px solid var(--go); outline-offset:3px }
+  h1 { font-size:24px; line-height:1.2 }
+  header p, footer { color:var(--dim) }
+  header { margin-bottom:16px }
+  .cover { display:block; position:relative; overflow:hidden; background:var(--card) }
+  .cover img { width:100%; height:100%; object-fit:cover; display:block }
+  .cover b { position:absolute; inset:0; display:grid; place-items:center; padding:12px; text-align:center; font-size:20px; line-height:1.15 }
+  #hero { display:block; border-radius:18px; overflow:hidden; background:var(--card) }
+  #hero .cover { aspect-ratio:16/9 }
+  #hero .t { padding:14px; display:flex; gap:12px; align-items:center }
+  #hero .t > span:first-child { flex:1; min-width:0 }
+  #hero strong { display:block; font-size:22px; line-height:1.2 }
+  small { color:var(--dim); font-size:13px }
+  .go { height:48px; padding:0 22px; border-radius:12px; background:var(--go); color:#04201c; font-weight:700; display:grid; place-items:center }
+  #chips { display:flex; gap:8px; overflow-x:auto; margin:20px -16px 14px; padding:4px 16px; scrollbar-width:none }
+  #chips::-webkit-scrollbar { display:none }
+  #chips button { flex:none; height:40px; padding:0 14px; border-radius:20px; background:var(--card); border:1px solid var(--line); color:var(--dim) }
+  #chips button[aria-pressed=true] { background:var(--text); color:var(--bg); font-weight:600 }
+  #grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:18px 12px }
+  .tile { display:block; min-width:0 }
+  .tile .cover { aspect-ratio:4/3; border-radius:14px; margin-bottom:6px }
+  .tile strong { display:block; text-align:left; font-size:15px; line-height:1.25; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+  .tile .line { display:none }
+  footer { margin-top:36px; font-size:14px }
+  @media (min-width:760px) {
+    body { padding:36px 32px 56px }
+    h1 { font-size:32px }
+    #hero { display:grid; grid-template-columns:3fr 2fr; align-items:center }
+    #hero .t { flex-direction:column; align-items:flex-start; padding:28px; gap:20px }
+    #hero .t > span:first-child { flex:none }
+    #hero strong { font-size:30px; margin-bottom:8px }
+    #hero small { font-size:16px }
+    #chips { flex-wrap:wrap; margin-inline:0; padding-inline:0 }
+    #grid { grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:28px 20px }
+    .tile .line { display:block; margin-top:2px }
+  }
+  @media (hover:hover) { .tile:hover img, #hero:hover img { filter:brightness(1.12) } }
+</style>
+<header>
+  <h1>Game Player</h1>
+  <p>Browser games you can play right away. Many are made in Israel.</p>
+</header>
+<main>
+  <a id="hero" target="_blank" rel="noopener" hidden></a>
+  <div id="chips" role="group" aria-label="Filter games"></div>
+  <div id="grid"></div>
+  <p id="err" role="alert"></p>
+</main>
+<footer>Each game belongs to its maker and opens on its own site.</footer>
+<script>
+  // Reads the same games.json and covers as the Android app.
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) { e.textContent = text; e.dir = 'auto'; } return e; };
+  function cover(g) {
+    const c = el('span', 'cover');
+    if (g.cover) { const i = el('img'); i.src = 'covers/' + encodeURIComponent(g.cover); i.alt = ''; i.loading = 'lazy'; if (g.pos) i.style.objectPosition = g.pos; i.onerror = () => c.replaceWith(cover({ ...g, cover: null })); c.append(i); }
+    else { const h = [...g.name].reduce((n, x) => (n * 31 + x.codePointAt(0)) % 360, 7); c.style.background = `linear-gradient(135deg,hsl(${h} 55% 34%),hsl(${(h + 50) % 360} 60% 18%))`; c.append(el('b', '', g.name)); }
+    return c;
+  }
+  fetch('games.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw 0; return r.json(); }).then((list) => {
+    const games = list.filter((g) => g.url.startsWith('https://'));
+    const top = games.find((g) => g.cover && !g.logo && !g.app);
+    if (top) {
+      const t = el('span', 't'), words = el('span');
+      words.append(el('strong', '', top.name), el('small', '', top.line));
+      t.append(words, el('span', 'go', 'Play'));
+      $('hero').append(cover(top), t); $('hero').href = top.url; $('hero').hidden = false;
+    }
+    const count = {}; for (const g of games) count[g.genre] = (count[g.genre] || 0) + 1;
+    const filters = [['All', () => true], ['Israeli', (g) => g.he], ...Object.keys(count).sort((a, b) => count[b] - count[a]).map((n) => [n, (g) => g.genre === n])]
+      .filter(([, f]) => games.some(f));
+    function show(name) {
+      const f = filters.find(([n]) => n === name)[1];
+      for (const b of $('chips').children) b.setAttribute('aria-pressed', b.dataset.n === name);
+      $('hero').hidden = !top || name !== 'All';
+      $('grid').replaceChildren(...games.filter(f).filter((g) => name !== 'All' || g !== top).map((g) => {
+        const a = el('a', 'tile'); a.href = g.url; a.target = '_blank'; a.rel = 'noopener';
+        a.append(cover(g), el('strong', '', g.name), el('small', '', g.app ? 'App on Google Play' : g.genre), el('small', 'line', g.line)); return a;
+      }));
+    }
+    for (const [n] of filters) { const b = el('button', '', n); b.dataset.n = n; b.onclick = () => show(n); $('chips').append(b); }
+    show('All');
+  }).catch(() => { $('err').textContent = 'The game list did not load. Reload the page to try again.'; });
+</script>
+</html>
